@@ -1,1 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nesterov momentum on a landscape you choose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f8fb; --ink:#1c2230; --muted:#5b6474; --rule:#dde2ea; --panel:#eceff5;
+  --field:#ffffff; --low:#d9def4; --contour:#aab5c8; --nag:#3a3ecf; --hb:#0c8a79; --gd:#8e96a4; --mark:#cc3158;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#13161d; --ink:#e5e8ee; --muted:#98a1b0; --rule:#2a303c; --panel:#1c2029;
+    --field:#0f1218; --low:#252c4a; --contour:#3c4659; --nag:#9195ff; --hb:#3cc4b0; --gd:#6f7787; --mark:#ff6d8e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#13161d; --ink:#e5e8ee; --muted:#98a1b0; --rule:#2a303c; --panel:#1c2029;
+  --field:#0f1218; --low:#252c4a; --contour:#3c4659; --nag:#9195ff; --hb:#3cc4b0; --gd:#6f7787; --mark:#ff6d8e;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Newsreader",Georgia,"Times New Roman",serif}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 22px 64px}
+h1{font-weight:500;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.1;letter-spacing:-0.01em;margin:0 0 .45em;max-width:22ch}
+.lede{max-width:62ch;color:var(--muted);font-size:1.12rem;margin:0 0 1.1em}
+.update{display:flex;flex-wrap:wrap;gap:6px 40px;font-size:1.18rem;font-style:italic;margin:0 0 24px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.sans,figcaption,.controls,.readout,.objective{font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 
+.objective{margin:0 0 24px;font-size:.9rem}
+.objective h2,.controls .ttl{font-family:"Newsreader",Georgia,serif;font-weight:500;font-size:1.15rem;margin:0 0 8px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;border:0;padding:0}
+.presets label{cursor:pointer}
+.presets input{position:absolute;opacity:0;pointer-events:none}
+.presets span{display:inline-block;padding:5px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--field)}
+.presets input:checked+span{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.presets input:focus-visible+span{outline:2px solid var(--nag);outline-offset:2px}
+.frow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center}
+.frow .lbl{font-family:"Newsreader",Georgia,serif;font-style:italic;font-size:1.1rem}
+input[type=text],input[type=number]{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--rule);background:var(--field);color:var(--ink);border-radius:4px}
+.view{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px}
+.view label{display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+.view input{width:5.5em}
+.pnote{color:var(--muted);margin:8px 0 0}
+.err{color:var(--mark);font-size:.82rem;margin:6px 0 0;line-height:1.4}
+.err:empty{display:none}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:30px;align-items:start}
+@media (max-width:860px){.stage{grid-template-columns:1fr}}
+figure{margin:0}
+.fieldwrap{position:relative;aspect-ratio:3/2;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--field)}
+.fieldwrap canvas,.fieldwrap svg{position:absolute;inset:0;width:100%;height:100%}
+#field{touch-action:none;cursor:crosshair}
+svg{display:block}
+figcaption{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:16px;height:0;border-top:2px solid}
+.sw.nag{border-color:var(--nag)}.sw.hb{border-color:var(--hb)}.sw.gd{border-color:var(--gd);border-top-style:dashed}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid}
+.dot.y{border-color:var(--nag);background:var(--field)}.dot.rs{border-color:var(--mark)}
+
+.controls{font-size:.9rem}
+fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}
+legend{padding:0}
+.opt{display:grid;grid-template-columns:auto 1fr;column-gap:9px;padding:6px 9px;border-radius:5px;cursor:pointer}
+.opt:hover,.opt.on{background:var(--panel)}
+.opt input{grid-row:1 / span 2;margin:3px 0 0;accent-color:var(--nag)}
+.opt .nm{font-weight:500}
+.opt .fx{grid-column:2;font-family:"Newsreader",Georgia,serif;font-style:italic;font-size:1rem;color:var(--muted)}
+.opt .sub{grid-column:2;margin-top:6px;display:block}
+.sub[hidden]{display:none}
+input[type=range]{width:100%;accent-color:var(--nag);margin:4px 0 0}
+.ctl{margin:0 0 14px}
+.ctl label{display:flex;justify-content:space-between;gap:10px}
+output{font-variant-numeric:tabular-nums;color:var(--muted)}
+.checks label{display:flex;gap:8px;align-items:center;margin:5px 0;cursor:pointer}
+.checks input{accent-color:var(--nag);margin:0}
+.hint{color:var(--muted);font-size:.78rem;margin:4px 0 0;line-height:1.4;display:block}
+
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.plots svg{width:100%;height:auto;border-bottom:1px solid var(--rule);touch-action:pan-y}
+.plots h2{font-weight:500;font-size:1.12rem;margin:0 0 4px}
+.readout{font-size:.92rem;margin-top:22px;padding:12px 14px;background:var(--panel);border-radius:6px;line-height:1.55}
+.readout p{margin:0}
+.readout p+p{margin-top:4px;color:var(--muted)}
+.notes{max-width:66ch;margin-top:40px}
+.notes h2{font-weight:500;font-size:1.4rem;margin:0 0 .4em}
+.notes p{margin:0 0 1em}
+:focus-visible{outline:2px solid var(--nag);outline-offset:2px}
+
+.ct{fill:none;stroke:var(--contour);stroke-width:.9}
+.pnag{fill:none;stroke:var(--nag);stroke-width:1.8;stroke-linejoin:round}
+.phb{fill:none;stroke:var(--hb);stroke-width:1.5;stroke-linejoin:round}
+.pgd{fill:none;stroke:var(--gd);stroke-width:1.5;stroke-dasharray:4 3}
+.dnag{fill:var(--nag)}
+.dy{fill:var(--field);stroke:var(--nag);stroke-width:1}
+.ly{stroke:var(--nag);stroke-width:.8;opacity:.4}
+.drs{fill:none;stroke:var(--mark);stroke-width:1.5}
+.start{fill:var(--field);stroke:var(--ink);stroke-width:2}
+.hl{fill:none;stroke:var(--mark);stroke-width:2}
+.ax{stroke:var(--rule);stroke-width:1}
+.tk{fill:var(--muted);font:11px "Public Sans",system-ui,sans-serif}
+.vl{stroke:var(--mark);stroke-width:1;stroke-dasharray:3 2}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Nesterov momentum on a landscape you choose</h1>
+    <p class="lede">Pick a classic test function or type your own f(x, y), then watch how the look-ahead step and your β<sub>k</sub> schedule behave on it. Gradients are computed numerically, so any smooth formula works.</p>
+    <p class="update"><span>y<sub>k</sub> = w<sub>k</sub> + β<sub>k</sub>(w<sub>k</sub> − w<sub>k−1</sub>)</span><span>w<sub>k+1</sub> = y<sub>k</sub> − α ∇f(y<sub>k</sub>)</span></p>
+  </header>
+
+  <section class="objective" aria-labelledby="objTitle">
+    <h2 id="objTitle">Objective</h2>
+    <fieldset class="presets" id="presets"><legend class="sr" style="position:absolute;left:-9999px">Preset objective</legend></fieldset>
+    <div class="frow">
+      <label class="lbl" for="fexpr">f(x, y) =</label>
+      <input id="fexpr" type="text" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="view">
+      <span>View</span>
+      <label>x from <input id="x0" type="number" step="any"></label>
+      <label>to <input id="x1" type="number" step="any"></label>
+      <label>y from <input id="y0" type="number" step="any"></label>
+      <label>to <input id="y1" type="number" step="any"></label>
+    </div>
+    <p class="pnote" id="pnote"></p>
+    <p class="err" id="fErr"></p>
+  </section>
+
+  <section class="stage">
+    <figure>
+      <div class="fieldwrap">
+        <canvas id="heat" width="150" height="100" aria-hidden="true"></canvas>
+        <svg id="field" viewBox="0 0 600 400" preserveAspectRatio="none" role="img" aria-label="Contour plot of the objective with the optimizer’s path"></svg>
+      </div>
+      <figcaption>
+        Darker shading means lower loss. Click or drag on the plot to move the starting point. If the view’s width and height differ in scale, the plot is stretched to fit.
+        <span class="legend">
+          <span><i class="sw nag"></i>Nesterov</span>
+          <span><i class="sw hb"></i>Heavy ball, same β<sub>k</sub></span>
+          <span><i class="sw gd"></i>Gradient descent</span>
+          <span><i class="dot y"></i>Look-ahead y<sub>k</sub></span>
+          <span><i class="dot rs"></i>Restart</span>
+        </span>
+      </figcaption>
+    </figure>
+
+    <aside class="controls">
+      <fieldset>
+        <legend class="ttl">β<sub>k</sub> schedule</legend>
+        <label class="opt"><input type="radio" name="sched" value="convex" checked><span class="nm">Nesterov, convex</span><span class="fx">(k − 1) / (k + 2)</span></label>
+        <label class="opt"><input type="radio" name="sched" value="fista"><span class="nm">FISTA sequence</span><span class="fx">(t<sub>k</sub> − 1) / t<sub>k+1</sub></span></label>
+        <label class="opt"><input type="radio" name="sched" value="constant"><span class="nm">Constant</span><span class="fx">β = <span id="betaVal"></span></span>
+          <span class="sub" id="betaSub" hidden><input id="beta" type="range" min="0" max="0.999" step="0.001" value="0.9" aria-label="Constant β"></span>
+        </label>
+        <label class="opt"><input type="radio" name="sched" value="custom"><span class="nm">Your formula</span><span class="fx">any function of k</span>
+          <span class="sub" id="bexprSub" hidden>
+            <input id="bexpr" type="text" value="1 - 3/(k + 5)" spellcheck="false" autocomplete="off" aria-label="Formula for β_k">
+            <span class="hint">Use k and alpha, with sqrt, exp, log, min, max and so on.</span>
+            <span class="err" id="bErr" style="display:block"></span>
+          </span>
+        </label>
+      </fieldset>
+
+      <div class="ctl"><label for="alpha"><span>Step size α</span><output id="alphaOut"></output></label><input id="alpha" type="range" min="-4" max="0.3" step="0.01" value="0"></div>
+      <div class="ctl"><label for="iters"><span>Steps</span><output id="itersOut"></output></label><input id="iters" type="range" min="10" max="1000" step="10" value="150"></div>
+
+      <div class="checks">
+        <label><input type="checkbox" id="restart">Restart when the loss goes up</label>
+        <label><input type="checkbox" id="showY">Show look-ahead points</label>
+        <label><input type="checkbox" id="showHB">Compare heavy ball</label>
+        <label><input type="checkbox" id="showGD" checked>Compare gradient descent</label>
+      </div>
+    </aside>
+  </section>
+
+  <section class="plots">
+    <figure>
+      <h2>β<sub>k</sub> at each step</h2>
+      <svg id="betaplot" viewBox="0 0 520 210" role="img" aria-label="β_k against step k"></svg>
+      <figcaption>The value actually used. A restart drops it back to the start of the schedule.</figcaption>
+    </figure>
+    <figure>
+      <h2>Distance to the best value found</h2>
+      <svg id="lossplot" viewBox="0 0 520 210" role="img" aria-label="Loss gap against step k, log scale"></svg>
+      <figcaption>f(w<sub>k</sub>) − f̂ on a log scale, where f̂ is the lowest value seen on the grid or by any method. Hover over either plot to inspect a step.</figcaption>
+    </figure>
+  </section>
+
+  <div class="readout" id="readout" aria-live="polite"></div>
+
+  <section class="notes">
+    <h2>What to try</h2>
+    <p>On Rosenbrock, gradient descent crawls along the curved valley floor while Nesterov builds speed down it, then overshoots where the valley bends. Turning on restarts usually tames the overshoot.</p>
+    <p>On Himmelblau and the six-hump camel there are several minima. Drag the starting point around and notice that momentum can carry the iterate past the nearest basin into a different one than gradient descent finds.</p>
+    <p>On the bumpy bowl, gradient descent tends to get stuck in the first dip it meets. A constant β near 0.9 often rolls through several dips first. Try nudging α up until the methods start to diverge: the look-ahead in Nesterov usually tolerates a larger step than heavy ball.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+
+const PRESETS = [
+  {id:'valley', name:'Narrow valley', f:'0.5*(0.02*(0.9*x + 0.42*y)^2 + (0.9*y - 0.42*x)^2)', view:[-3,3,-2,2], start:[-2.5,1.4], alpha:1,
+   note:'A tilted convex quadratic with condition number about 50. Its minimum is at the origin.'},
+  {id:'rosen', name:'Rosenbrock', f:'(1 - x)^2 + 100*(y - x^2)^2', view:[-2.1,2.1,-0.9,1.9], start:[-1.6,1.5], alpha:0.0015,
+   note:'A curved, narrow valley with its minimum at (1, 1). Not convex.'},
+  {id:'himmel', name:'Himmelblau', f:'(x^2 + y - 11)^2 + (x + y^2 - 7)^2', view:[-6,6,-4,4], start:[0.2,0.6], alpha:0.01,
+   note:'Four minima of equal height. Where you start decides which one you reach.'},
+  {id:'camel', name:'Six-hump camel', f:'(4 - 2.1*x^2 + x^4/3)*x^2 + x*y + (4*y^2 - 4)*y^2', view:[-2.1,2.1,-1.4,1.4], start:[-1.8,1.1], alpha:0.02,
+   note:'Six local minima. The two lowest are near (0.09, −0.71) and (−0.09, 0.71).'},
+  {id:'bumpy', name:'Bumpy bowl', f:'0.1*(x^2 + y^2) + 0.15*(2 - cos(3*x) - cos(3*y))', view:[-4.5,4.5,-3,3], start:[-4,2.6], alpha:0.25,
+   note:'A wide bowl covered in local dips, with the global minimum at the origin.'},
+  {id:'custom', name:'Your own', f:null}
+];
+
+const state = { preset:'valley', fsrc:PRESETS[0].f, view:PRESETS[0].view.slice(), w0:PRESETS[0].start.slice(),
+  sched:'convex', beta:0.9, la:0, N:150, restart:false, showY:false, showHB:false, showGD:true,
+  bsrc:'1 - 3/(k + 5)', hk:null };
+
+/* ---------- formula parser (no eval) ---------- */
+const FN = { sqrt:Math.sqrt, exp:Math.exp, log:Math.log, abs:Math.abs, min:Math.min, max:Math.max, pow:Math.pow,
+  floor:Math.floor, ceil:Math.ceil, sin:Math.sin, cos:Math.cos, tan:Math.tan, tanh:Math.tanh, atan:Math.atan, sign:Math.sign };
+function compile(src, vars){
+  const toks=[]; let i=0;
+  while(i<src.length){
+    const c=src[i], rest=src.slice(i); let m;
+    if(/\s/.test(c)){i++;continue;}
+    if((m=rest.match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i))){toks.push({t:'n',v:parseFloat(m[0])});i+=m[0].length;continue;}
+    if((m=rest.match(/^[A-Za-z_]\w*/))){toks.push({t:'id',v:m[0]});i+=m[0].length;continue;}
+    if(rest.startsWith('**')){toks.push({t:'op',v:'^'});i+=2;continue;}
+    if('+-*/^(),'.includes(c)){toks.push({t:'op',v:c});i++;continue;}
+    if(c==='−'){toks.push({t:'op',v:'-'});i++;continue;}
+    if(c==='×'){toks.push({t:'op',v:'*'});i++;continue;}
+    throw new Error('Unexpected “'+c+'”.');
+  }
+  if(!toks.length) throw new Error('Enter a formula.');
+  let p=0;
+  const isOp = v => toks[p] && toks[p].t==='op' && toks[p].v===v;
+  function expr(){ let a=term(); while(isOp('+')||isOp('-')){ const o=toks[p++].v, l=a, r=term(); a = o==='+' ? e=>l(e)+r(e) : e=>l(e)-r(e); } return a; }
+  function term(){ let a=unary(); while(isOp('*')||isOp('/')){ const o=toks[p++].v, l=a, r=unary(); a = o==='*' ? e=>l(e)*r(e) : e=>l(e)/r(e); } return a; }
+  function unary(){ if(isOp('-')){p++; const u=unary(); return e=>-u(e);} if(isOp('+')){p++; return unary();} return power(); }
+  function power(){ const b=atom(); if(isOp('^')){ p++; const x=unary(); return e=>Math.pow(b(e),x(e)); } return b; }
+  function atom(){
+    const t=toks[p];
+    if(!t) throw new Error('The formula ends too early.');
+    if(t.t==='n'){ p++; const v=t.v; return ()=>v; }
+    if(t.t==='id'){
+      p++;
+      if(isOp('(')){
+        p++; const f=FN[t.v]; if(!f) throw new Error('Unknown function “'+t.v+'”.');
+        const args=[]; if(!isOp(')')){ args.push(expr()); while(isOp(',')){ p++; args.push(expr()); } }
+        if(!isOp(')')) throw new Error('Missing “)”.'); p++;
+        return e=>f.apply(null,args.map(a=>a(e)));
+      }
+      if(!vars.includes(t.v)) throw new Error('Unknown name “'+t.v+'”. You can use '+vars.filter(v=>v!=='pi'&&v!=='e').join(', ')+'.');
+      const n=t.v; return e=>e[n];
+    }
+    if(isOp('(')){ p++; const v=expr(); if(!isOp(')')) throw new Error('Missing “)”.'); p++; return v; }
+    throw new Error('Unexpected “'+t.v+'”.');
+  }
+  const f=expr();
+  if(p<toks.length) throw new Error('Unexpected “'+toks[p].v+'”. Use * between terms, as in 3*x.');
+  return f;
+}
+
+/* ---------- objective ---------- */
+let obj=null; // {f, grad, grid info}
+function buildObjective(){
+  $('fErr').textContent='';
+  let fc;
+  try{ fc=compile(state.fsrc, ['x','y','pi','e']); }
+  catch(err){ $('fErr').textContent=err.message+' The plot still shows the last formula that worked.'; return false; }
+  const env={x:0,y:0,pi:Math.PI,e:Math.E};
+  const f=(x,y)=>{ env.x=x; env.y=y; return fc(env); };
+  const grad=(x,y)=>{
+    const hx=1e-6*Math.max(1,Math.abs(x)), hy=1e-6*Math.max(1,Math.abs(y));
+    return [(f(x+hx,y)-f(x-hx,y))/(2*hx), (f(x,y+hy)-f(x,y-hy))/(2*hy)];
+  };
+  const [X0,X1,Y0,Y1]=state.view, nx=150, ny=100, G=new Float64Array(nx*ny);
+  let fmin=Infinity, fmax=-Infinity, finite=[];
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const v=f(X0+i*(X1-X0)/(nx-1), Y1-j*(Y1-Y0)/(ny-1));
+    G[j*nx+i]=v;
+    if(Number.isFinite(v)){ finite.push(v); if(v<fmin) fmin=v; if(v>fmax) fmax=v; }
+  }
+  if(!finite.length){ $('fErr').textContent='The formula is not a number anywhere in this view.'; return false; }
+  finite.sort((a,b)=>a-b);
+  const med=finite[Math.floor(finite.length/2)];
+  const delta=Math.max(1e-12,(med-fmin)*2e-3);
+  const g=new Float64Array(nx*ny);
+  const gmaxAll=Math.log(fmax-fmin+delta);
+  for(let k=0;k<G.length;k++) g[k]=Number.isFinite(G[k])?Math.log(G[k]-fmin+delta):gmaxAll;
+  const gs=Array.from(g).sort((a,b)=>a-b);
+  const glo=gs[0], ghi=gs[Math.floor(gs.length*0.9)];
+  obj={f,grad,nx,ny,g,glo,ghi:Math.max(ghi,glo+1e-9),fmin};
+  return true;
+}
+
+function marching(g,nx,ny,l){
+  const sx=600/(nx-1), sy=400/(ny-1); let d='';
+  const seg=(a,b)=>{ d+='M'+(a[0]*sx).toFixed(1)+' '+(a[1]*sy).toFixed(1)+'L'+(b[0]*sx).toFixed(1)+' '+(b[1]*sy).toFixed(1); };
+  for(let j=0;j<ny-1;j++) for(let i=0;i<nx-1;i++){
+    const a=g[j*nx+i], b=g[j*nx+i+1], c=g[(j+1)*nx+i+1], dd=g[(j+1)*nx+i];
+    const idx=(a>l?8:0)|(b>l?4:0)|(c>l?2:0)|(dd>l?1:0);
+    if(idx===0||idx===15) continue;
+    const T=()=>[i+(l-a)/(b-a), j], R=()=>[i+1, j+(l-b)/(c-b)], B=()=>[i+(l-dd)/(c-dd), j+1], L=()=>[i, j+(l-a)/(dd-a)];
+    switch(idx){
+      case 1: case 14: seg(L(),B()); break;
+      case 2: case 13: seg(B(),R()); break;
+      case 3: case 12: seg(L(),R()); break;
+      case 4: case 11: seg(T(),R()); break;
+      case 6: case 9: seg(T(),B()); break;
+      case 7: case 8: seg(T(),L()); break;
+      case 5: seg(T(),R()); seg(L(),B()); break;
+      case 10: seg(T(),L()); seg(B(),R()); break;
+    }
+  }
+  return d;
+}
+
+function hex(v){ v=v.trim(); if(v.length===4) v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]; return [1,3,5].map(i=>parseInt(v.slice(i,i+2),16)); }
+let contourSVG='';
+function paintBackground(){
+  const cs=getComputedStyle(document.documentElement);
+  const lo=hex(cs.getPropertyValue('--low')), hi=hex(cs.getPropertyValue('--field'));
+  const {nx,ny,g,glo,ghi}=obj, cv=$('heat'), ctx=cv.getContext('2d'), img=ctx.createImageData(nx,ny);
+  for(let k=0;k<nx*ny;k++){
+    const t=Math.max(0,Math.min(1,(g[k]-glo)/(ghi-glo))), s=Math.pow(t,0.8);
+    img.data[4*k]=lo[0]+(hi[0]-lo[0])*s; img.data[4*k+1]=lo[1]+(hi[1]-lo[1])*s; img.data[4*k+2]=lo[2]+(hi[2]-lo[2])*s; img.data[4*k+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  let s='';
+  for(let q=1;q<=16;q++){ const l=glo+(ghi-glo)*q/17; s+='<path class="ct" d="'+marching(g,nx,ny,l)+'"/>'; }
+  contourSVG=s;
+}
+
+/* ---------- schedules and optimizers ---------- */
+function makeBeta(alpha,N){
+  switch(state.sched){
+    case 'constant': { const b=state.beta; return {fn:()=>b}; }
+    case 'convex': return {fn:k=>(k-1)/(k+2)};
+    case 'fista': { const t=[0,1]; for(let j=1;j<=N+3;j++) t[j+1]=(1+Math.sqrt(1+4*t[j]*t[j]))/2; return {fn:k=>(t[k]-1)/t[k+1]}; }
+    case 'custom': {
+      try{
+        const f=compile(state.bsrc,['k','alpha','pi','e']); const env={k:1,alpha,pi:Math.PI,e:Math.E}; let bad=null;
+        return {fn:k=>{ env.k=k; const v=f(env); if(!Number.isFinite(v)){ if(bad===null) bad=k; return 0; } return v; }, bad:()=>bad};
+      }catch(err){ return {fn:()=>0, error:err.message+' Using β = 0 until this is fixed.'}; }
+    }
+  }
+}
+
+function run(mode, betaFn, alpha, w0, N, restart){
+  const {f,grad}=obj;
+  let prev=w0.slice(), cur=w0.slice(), kk=1;
+  const xs=[cur], ys=[], betas=[], loss=[f(cur[0],cur[1])], restarts=[];
+  let diverged=false;
+  for(let i=0;i<N;i++){
+    const b = mode==='gd' ? 0 : betaFn(kk);
+    let nxt;
+    if(mode==='nag'){
+      const y=[cur[0]+b*(cur[0]-prev[0]), cur[1]+b*(cur[1]-prev[1])], gr=grad(y[0],y[1]);
+      nxt=[y[0]-alpha*gr[0], y[1]-alpha*gr[1]]; ys.push(y);
+    } else {
+      const gr=grad(cur[0],cur[1]);
+      nxt=[cur[0]-alpha*gr[0]+b*(cur[0]-prev[0]), cur[1]-alpha*gr[1]+b*(cur[1]-prev[1])];
+    }
+    const fn=f(nxt[0],nxt[1]);
+    betas.push(b);
+    if(!Number.isFinite(fn) || Math.abs(fn)>1e12 || !Number.isFinite(nxt[0]+nxt[1])){ diverged=true; break; }
+    if(restart && mode!=='gd' && fn>loss[loss.length-1]){ restarts.push(i+1); kk=1; prev=nxt; }
+    else { kk++; prev=cur; }
+    cur=nxt; xs.push(cur); loss.push(fn);
+  }
+  return {xs,ys,betas,loss,restarts,diverged};
+}
+
+/* ---------- drawing ---------- */
+const sx = w => { const [X0,X1]=state.view; return Math.max(-5e4,Math.min(5e4,(w[0]-X0)/(X1-X0)*600)); };
+const sy = w => { const [,,Y0,Y1]=state.view; return Math.max(-5e4,Math.min(5e4,(Y1-w[1])/(Y1-Y0)*400)); };
+const r1 = v => Math.round(v*10)/10;
+const pts = xs => xs.map(w=>r1(sx(w))+','+r1(sy(w))).join(' ');
+
+function drawField(R){
+  let s=contourSVG;
+  if(R.gd) s+='<polyline class="pgd" points="'+pts(R.gd.xs)+'"/>';
+  if(R.hb) s+='<polyline class="phb" points="'+pts(R.hb.xs)+'"/>';
+  const n=R.nag;
+  if(state.showY) n.ys.forEach((y,i)=>{ const a=n.xs[i]; s+='<line class="ly" x1="'+r1(sx(a))+'" y1="'+r1(sy(a))+'" x2="'+r1(sx(y))+'" y2="'+r1(sy(y))+'"/>'; });
+  s+='<polyline class="pnag" points="'+pts(n.xs)+'"/>';
+  n.xs.forEach(w=>{ s+='<circle class="dnag" r="2.1" cx="'+r1(sx(w))+'" cy="'+r1(sy(w))+'"/>'; });
+  if(state.showY) n.ys.forEach(w=>{ s+='<circle class="dy" r="2.6" cx="'+r1(sx(w))+'" cy="'+r1(sy(w))+'"/>'; });
+  n.restarts.forEach(k=>{ const w=n.xs[k]; s+='<circle class="drs" r="5" cx="'+r1(sx(w))+'" cy="'+r1(sy(w))+'"/>'; });
+  s+='<circle class="start" r="5.5" cx="'+r1(sx(state.w0))+'" cy="'+r1(sy(state.w0))+'"/>';
+  if(state.hk!=null) [n,R.hb,R.gd].forEach(r=>{ if(!r) return; const w=r.xs[Math.min(state.hk,r.xs.length-1)];
+    s+='<circle class="hl" r="7" cx="'+r1(sx(w))+'" cy="'+r1(sy(w))+'"/>'; });
+  $('field').innerHTML=s;
+}
+
+const PW=520, PH=210, M={l:46,r:12,t:12,b:28};
+const PX=(k,N)=>M.l+k/N*(PW-M.l-M.r);
+function drawPlot(svg,N,series,ylo,yhi,ticks,fmt){
+  const span=yhi-ylo;
+  const Y=v=>{ const c=Math.max(ylo-span*.08,Math.min(yhi+span*.08,v)); return M.t+(yhi-c)/span*(PH-M.t-M.b); };
+  let s='';
+  ticks.forEach(t=>{ const y=r1(Y(t)); s+='<line class="ax" x1="'+M.l+'" x2="'+(PW-M.r)+'" y1="'+y+'" y2="'+y+'"/><text class="tk" x="'+(M.l-7)+'" y="'+(y+3.5)+'" text-anchor="end">'+fmt(t)+'</text>'; });
+  const step=N<=50?10:N<=150?25:N<=300?50:N<=600?100:200;
+  for(let k=0;k<=N;k+=step) s+='<text class="tk" x="'+r1(PX(k,N))+'" y="'+(PH-8)+'" text-anchor="middle">'+k+'</text>';
+  series.forEach(sr=>{ if(!sr||!sr.vals.length) return; s+='<polyline class="'+sr.cls+'" points="'+sr.vals.map((v,i)=>r1(PX(i,N))+','+r1(Y(v))).join(' ')+'"/>'; });
+  if(state.hk!=null){ const x=r1(PX(state.hk,N)); s+='<line class="vl" x1="'+x+'" x2="'+x+'" y1="'+M.t+'" y2="'+(PH-M.b)+'"/>'; }
+  svg.innerHTML=s;
+}
+const fmtNum=t=>(t<0?'−':'')+Math.abs(t);
+const fmtPow=t=>'10<tspan dy="-5" font-size="8">'+(t<0?'−':'')+Math.abs(t)+'</tspan>';
+const num=v=>{ if(v===0) return '0'; const a=Math.abs(v); if(a>=1e-3&&a<1e4) return (v<0?'−':'')+(+a.toPrecision(4)); const e=Math.floor(Math.log10(a)); return (v<0?'−':'')+(a/Math.pow(10,e)).toFixed(2)+' × 10<sup>'+(e<0?'−':'')+Math.abs(e)+'</sup>'; };
+const pt=w=>'('+num(w[0])+', '+num(w[1])+')';
+
+/* ---------- render ---------- */
+let dirtyObj=true;
+function render(){
+  if(dirtyObj){ if(buildObjective()) paintBackground(); dirtyObj=false; }
+  if(!obj) return;
+  const alpha=Math.pow(10,state.la), N=state.N;
+  $('alphaOut').textContent='α = '+(+alpha.toPrecision(3));
+  $('itersOut').textContent=N;
+  $('betaVal').textContent=state.beta.toFixed(3);
+  document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.querySelector('input').checked));
+  $('betaSub').hidden=state.sched!=='constant';
+  $('bexprSub').hidden=state.sched!=='custom';
+
+  const B=makeBeta(alpha,N);
+  const R={ nag:run('nag',B.fn,alpha,state.w0,N,state.restart),
+            hb:state.showHB?run('hb',B.fn,alpha,state.w0,N,state.restart):null,
+            gd:state.showGD?run('gd',null,alpha,state.w0,N,false):null };
+  let msg=B.error||''; if(!msg&&B.bad&&B.bad()!==null) msg='β_k is not a number at k = '+B.bad()+', so it was set to 0 there.';
+  $('bErr').textContent=msg;
+
+  drawField(R);
+
+  const bs=R.nag.betas, all=bs.concat(R.hb?R.hb.betas:[]);
+  let blo=Math.max(-1,Math.min(0,...all)), bhi=Math.min(2,Math.max(1,...all));
+  const bstep=(bhi-blo)>1.5?0.5:0.25, bt=[];
+  for(let t=Math.ceil(blo/bstep)*bstep;t<=bhi+1e-9;t+=bstep) bt.push(Math.round(t*100)/100);
+  drawPlot($('betaplot'),N,[R.hb&&state.restart?{vals:R.hb.betas,cls:'phb'}:null,{vals:bs,cls:'pnag'}],blo,bhi,bt,fmtNum);
+
+  const runs=[R.nag,R.hb,R.gd].filter(Boolean);
+  let fhat=obj.fmin; runs.forEach(r=>r.loss.forEach(v=>{ if(v<fhat) fhat=v; }));
+  const tiny=1e-12*Math.max(1,Math.abs(fhat));
+  const lg=r=>r?r.loss.map(v=>Math.max(-16,Math.log10(Math.max(v-fhat+tiny,1e-300)))):null;
+  const L={nag:lg(R.nag),hb:lg(R.hb),gd:lg(R.gd)};
+  const vals=[].concat(L.nag,L.hb||[],L.gd||[]);
+  let lo=Math.max(-16,Math.floor(Math.min(...vals))), hi=Math.min(12,Math.max(lo+3,Math.ceil(Math.max(...vals))));
+  const span=hi-lo, st=span>12?4:span>6?2:1, lt=[];
+  for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st) lt.push(t);
+  drawPlot($('lossplot'),N,[L.gd?{vals:L.gd,cls:'pgd'}:null,L.hb?{vals:L.hb,cls:'phb'}:null,{vals:L.nag,cls:'pnag'}],lo,hi,lt,fmtPow);
+
+  const desc=(name,r)=>{ if(!r) return null; const end=r.xs[r.xs.length-1];
+    return r.diverged ? name+' diverged after '+(r.xs.length-1)+' steps'
+                      : name+' ended at '+pt(end)+' with f = '+num(r.loss[r.loss.length-1]); };
+  let html='<p>'+[desc('Nesterov',R.nag),desc('heavy ball',R.hb),desc('gradient descent',R.gd)].filter(Boolean).join('. ')+'.'
+    +(R.nag.restarts.length?' Nesterov restarted '+R.nag.restarts.length+' time'+(R.nag.restarts.length>1?'s':'')+'.':'')+'</p>';
+  if(state.hk!=null){
+    const k=Math.min(state.hk,R.nag.loss.length-1), b=k<bs.length?bs[k].toFixed(3):'–';
+    html+='<p>Step '+k+': β<sub>k</sub> = '+b+', Nesterov at '+pt(R.nag.xs[k])+' with f = '+num(R.nag.loss[k])+'.</p>';
+  }
+  $('readout').innerHTML=html;
+}
+let raf=0; const schedule=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; render(); }); };
+
+/* ---------- objective UI ---------- */
+const presetBox=$('presets');
+PRESETS.forEach(p=>{
+  const l=document.createElement('label');
+  l.innerHTML='<input type="radio" name="preset" value="'+p.id+'"'+(p.id===state.preset?' checked':'')+'><span>'+p.name+'</span>';
+  presetBox.appendChild(l);
+});
+function syncObjectiveInputs(){
+  $('fexpr').value=state.fsrc;
+  ['x0','x1','y0','y1'].forEach((id,i)=>{ $(id).value=state.view[i]; });
+  const p=PRESETS.find(q=>q.id===state.preset);
+  $('pnote').textContent = p.note || 'Type any smooth function of x and y. Use * for multiplication and ^ for powers, with sqrt, exp, log, sin, cos, abs, min and max.';
+}
+function applyPreset(id){
+  const p=PRESETS.find(q=>q.id===id); state.preset=id;
+  if(p.f){ state.fsrc=p.f; state.view=p.view.slice(); state.w0=p.start.slice(); state.la=Math.log10(p.alpha); $('alpha').value=state.la; }
+  state.hk=null; dirtyObj=true; syncObjectiveInputs(); schedule();
+}
+presetBox.addEventListener('change',e=>{ if(e.target.name==='preset') applyPreset(e.target.value); });
+$('fexpr').addEventListener('input',e=>{
+  state.fsrc=e.target.value;
+  if(state.preset!=='custom'){ state.preset='custom'; presetBox.querySelector('input[value=custom]').checked=true; syncObjectiveInputs(); $('fexpr').value=state.fsrc; }
+  dirtyObj=true; schedule();
+});
+['x0','x1','y0','y1'].forEach((id,i)=>$(id).addEventListener('change',e=>{
+  const v=parseFloat(e.target.value), nv=state.view.slice(); nv[i]=v;
+  if(!Number.isFinite(v)||nv[0]>=nv[1]||nv[2]>=nv[3]){ $('fErr').textContent='The view needs “from” to be smaller than “to” on both axes.'; return; }
+  state.view=nv; dirtyObj=true; schedule();
+}));
+
+/* ---------- other controls ---------- */
+document.querySelectorAll('input[name=sched]').forEach(r=>r.addEventListener('change',()=>{ state.sched=r.value; schedule(); }));
+$('beta').addEventListener('input',e=>{ state.beta=+e.target.value; schedule(); });
+$('bexpr').addEventListener('input',e=>{ state.bsrc=e.target.value; schedule(); });
+$('alpha').addEventListener('input',e=>{ state.la=+e.target.value; schedule(); });
+$('iters').addEventListener('input',e=>{ state.N=+e.target.value; state.hk=null; schedule(); });
+['restart','showY','showHB','showGD'].forEach(id=>$(id).addEventListener('change',e=>{ state[id]=e.target.checked; schedule(); }));
+
+function svgPoint(svg,e){ const p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const field=$('field'); let dragging=false;
+function setStart(e){
+  const p=svgPoint(field,e), [X0,X1,Y0,Y1]=state.view;
+  const px=Math.max(3,Math.min(597,p.x)), py=Math.max(3,Math.min(397,p.y));
+  state.w0=[X0+px/600*(X1-X0), Y1-py/400*(Y1-Y0)]; schedule();
+}
+field.addEventListener('pointerdown',e=>{ dragging=true; field.setPointerCapture(e.pointerId); setStart(e); });
+field.addEventListener('pointermove',e=>{ if(dragging) setStart(e); });
+field.addEventListener('pointerup',()=>{ dragging=false; });
+field.addEventListener('pointercancel',()=>{ dragging=false; });
+['betaplot','lossplot'].forEach(id=>{
+  const svg=$(id);
+  svg.addEventListener('pointermove',e=>{ const p=svgPoint(svg,e); const k=Math.max(0,Math.min(state.N,Math.round((p.x-M.l)/(PW-M.l-M.r)*state.N)));
+    if(k!==state.hk){ state.hk=k; schedule(); } });
+  svg.addEventListener('pointerleave',()=>{ state.hk=null; schedule(); });
+});
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(obj){ paintBackground(); schedule(); } }); }catch(e){}
+
+$('alpha').value=state.la;
+syncObjectiveInputs();
+render();
+})();
+</script>
+</body>
+</html>

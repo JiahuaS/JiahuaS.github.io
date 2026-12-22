@@ -1,33 +1,42 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Academic website of Jiahua Song, Ph.D. student in Mathematics at The University of Texas at Austin.">
 <title>Notes | Jiahua Song</title>
-<link rel="stylesheet" href="assets/style.css"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/minimal.css">
+<link rel="icon" href="assets/js-mark.png" type="image/png">
+
 <script>try{var t=localStorage.getItem('jiahua-site-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-</head><body>
+</head>
+<body>
 <header class="topbar"><div class="wrap header-inner">
-<a href="index.html" class="brand">Jiahua Song<span class="brand-dot">.</span></a>
-<nav class="nav" aria-label="Main navigation"><a href="index.html">Home</a>
-<a href="research.html">Research</a>
+<a href="index.html" class="brand academic-brand" aria-label="Jiahua Song — Home"><img class="academic-logo" src="assets/js-mark.png" width="30" height="30" alt=""><span>Jiahua Song</span></a>
+<nav class="nav" aria-label="Main navigation">
+<a href="index.html">Home</a>
+<a href="project.html">Project</a>
 <a href="notes.html" class="active" aria-current="page">Notes</a>
 <a href="teaching.html">Teaching</a>
-<a href="cv.html">CV</a></nav>
-<button class="theme-btn" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle light/dark theme">☾</button>
+<a href="cv.html">CV</a>
+</nav>
+<button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Toggle light/dark theme">☾</button>
 </div></header>
-<main class="wrap"><div class="page-intro"><div class="eyebrow">Notes</div><h1>Mathematical notes<span class="brand-dot">.</span></h1><p>Selected personal notes and coursework in analysis, applied mathematics, probability, numerical methods, and mathematical foundations of machine learning.</p></div>
-<section class="section"><div class="section-head"><h2>Notes & coursework</h2></div>
-<div class="card"><div class="kicker">Available PDFs</div>
-<div class="note-row"><div><strong>M381C · Real Analysis</strong><p>Analysis</p></div><a class="pill live" href="papers/M381C.pdf">View PDF ↗</a></div>
-<div class="note-row"><div><strong>M383C · Applied Math I</strong><p>Applied mathematics</p></div><a class="pill live" href="papers/M383C.pdf">View PDF ↗</a></div>
-<div class="note-row"><div><strong>M383D · Applied Math II</strong><p>Applied mathematics</p></div><a class="pill live" href="papers/M383D.pdf">View PDF ↗</a></div>
-<div class="note-row"><div><strong>M387C · Numerical Methods</strong><p>Numerical analysis</p></div><a class="pill live" href="papers/M387C.pdf">View PDF ↗</a></div>
-</div><p class="small muted" style="margin-top:13px">To activate these links, upload the corresponding PDFs to the <code>papers/</code> folder. Links are preconfigured but the PDFs are not included in this starter.</p></section>
-<section class="section"><div class="section-head"><h2>Topics in progress</h2></div><div class="grid">
-<div class="card"><h3>Probability & Stochastic Analysis</h3><p>Probability I & II; stochastic processes and stochastic analysis.</p><span class="pill">In progress / planned</span></div>
-<div class="card"><h3>PDEs & Numerical PDEs</h3><p>PDE theory, numerical PDE methods, and dynamical systems.</p><span class="pill">In progress / planned</span></div>
-<div class="card"><h3>Mathematics of Deep Learning</h3><p>Learning theory, optimization, and applications in scientific machine learning.</p><span class="pill">In progress</span></div>
-<div class="card"><h3>Complex Analysis & Further Topics</h3><p>Additional notes will be added when available.</p><span class="pill">Planned</span></div>
-</div></section></main>
+<main class="wrap academic-main">
+<div class="page-intro compact-intro"><h1>Notes<span class="brand-dot">.</span></h1><p>My course notes, topic notes, and computational tools.</p></div><section class="section academic-section"><div class="section-head"><h2>CPU</h2></div>
+<dl class="cpu-tools"><div><dt>Programming</dt><dd>Python, MATLAB</dd></div><div><dt>Packages</dt><dd>PyTorch, neural operators, DeepXDE</dd></div></dl>
+<h3 class="cpu-subheading">Mathematics</h3>
+<div class="course-table-wrap"><table class="course-pairs"><thead><tr><th scope="col">Part I / Core</th><th scope="col">Part II / Continuation</th></tr></thead><tbody><tr><td><div class="course-title">M381C · Real Analysis</div><div class="course-status"><a href="papers/M381C.pdf" target="_blank" rel="noopener noreferrer">PDF</a><span aria-hidden="true"> · </span><span>Done</span></div></td><td><div class="course-title">M381D · Complex Analysis</div><div class="course-status"><span>Planned</span></div></td></tr><tr><td><div class="course-title">M383C · Applied Math I</div><div class="course-status"><a href="papers/M383C.pdf" target="_blank" rel="noopener noreferrer">PDF</a><span aria-hidden="true"> · </span><span>Done</span></div></td><td><div class="course-title">M383D · Applied Math II</div><div class="course-status"><a href="papers/M383D.pdf" target="_blank" rel="noopener noreferrer">PDF</a><span aria-hidden="true"> · </span><span>Done</span></div></td></tr><tr><td><div class="course-title">M385C · Theory of Probability I</div><div class="course-status"><a href="papers/M385C.pdf" target="_blank" rel="noopener noreferrer">PDF</a><span aria-hidden="true"> · </span><span>In progress</span></div></td><td><div class="course-title">M385D · Theory of Probability II</div><div class="course-status"><span>In progress</span></div></td></tr><tr><td><div class="course-title">M387C · Numerical Methods</div><div class="course-status"><a href="papers/M387C.pdf" target="_blank" rel="noopener noreferrer">PDF</a><span aria-hidden="true"> · </span><span>Done</span></div></td><td><div class="course-title">M387D · Numerical PDE</div><div class="course-status"><span>In progress</span></div></td></tr><tr><td><div class="course-title">M380C · Algebra I</div><div class="course-status"><span>Not planned</span></div></td><td><div class="course-title">M380D · Algebra II</div><div class="course-status"><span>Not planned</span></div></td></tr><tr><td><div class="course-title">M382C · Algebraic Topology</div><div class="course-status"><span>Not planned</span></div></td><td><div class="course-title">M382D · Differential Topology</div><div class="course-status"><span>Not planned</span></div></td></tr></tbody></table></div>
+<h3 class="cpu-subheading">Topics</h3>
+<dl class="topic-list">
+<div><dt>Analysis</dt><dd>PDE I <span class="topic-status">· Planned</span><br>PDE II <span class="topic-status">· Planned</span></dd></div>
+<div><dt>Applied and Computational Mathematics</dt><dd>Mathematics in Deep Learning <span class="topic-status">· In progress</span><br>Foundational Techniques in Machine Learning and Data Science <span class="topic-status">· Planned</span></dd></div>
+<div><dt>Probability</dt><dd>Stochastic Processes I <span class="topic-status">· Planned</span><br>Topics in Stochastic Analysis <span class="topic-status">· Planned</span></dd></div>
+<div><dt>Algebra and Dynamics</dt><dd>Dynamical Systems <span class="topic-status">· Planned</span></dd></div></dl>
+</section>
+</main>
 <footer class="foot"><div class="wrap foot-inner"><span>© 2026 Jiahua Song · Mathematics · UT Austin</span><span><a href="mailto:jiahua.song@utexas.edu">Email</a> · <a href="https://www.linkedin.com/in/jiahuasong7/" target="_blank" rel="noopener noreferrer">LinkedIn</a></span></div></footer>
-<script src="assets/site.js" defer></script></body></html>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

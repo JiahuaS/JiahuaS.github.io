@@ -74,3 +74,37 @@
 :root:not([data-theme="dark"]) .pill.live {
   color: #984500;
 }
+
+/* Course and topic status colors */
+.status-done {
+  color: #16A34A;
+}
+
+.status-progress {
+  color: #D97706;
+}
+
+.status-planned {
+  color: #9CA3AF;
+}
+
+.status-not-planned {
+  color: #DC2626;
+}
+
+/* Dark mode */
+:root[data-theme="dark"] .status-done {
+  color: #4ADE80;
+}
+
+:root[data-theme="dark"] .status-progress {
+  color: #FBBF24;
+}
+
+:root[data-theme="dark"] .status-planned {
+  color: #9CA3AF;
+}
+
+:root[data-theme="dark"] .status-not-planned {
+  color: #F87171;
+}

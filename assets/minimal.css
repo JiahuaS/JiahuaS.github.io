@@ -42,3 +42,35 @@
 }
 
 .academic-main .cpu-subheading{font-size:1.15rem;margin:28px 0 10px;color:var(--text)}
+
+/* University of Texas-inspired academic color palette.
+   Overrides the original green variables without changing layout or theme logic. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f4f0eb;
+  --text: #24211e;
+  --muted: #665d55;
+  --line: #e3ddd7;
+  --accent: #bf5700;
+  --accent-soft: #f5ebe1;
+  --shadow: 0 14px 44px rgba(50, 37, 23, .055);
+}
+:root[data-theme="dark"] {
+  --bg: #171615;
+  --surface: #211e1b;
+  --surface-alt: #2b2622;
+  --text: #f2ede7;
+  --muted: #bcb1a5;
+  --line: #453b32;
+  --accent: #f8971f;
+  --accent-soft: #38291b;
+  --shadow: 0 14px 44px rgba(0, 0, 0, .12);
+}
+/* Darker link text on light accent surfaces, for contrast. */
+:root:not([data-theme="dark"]) .nav a.active,
+:root:not([data-theme="dark"]) .nav a:hover,
+:root:not([data-theme="dark"]) .tag,
+:root:not([data-theme="dark"]) .pill.live {
+  color: #984500;
+}
